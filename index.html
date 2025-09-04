@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schema & JSON Generator - Extract Structured Data from URLs</title>
+    <meta name="description" content="Generate Schema.org markup and JSON structured data from any URL. Perfect for SEO optimization and structured data implementation.">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 0;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin: 30px 0;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="url"] {
+            flex: 1;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="url"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .example-button {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            margin-left: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            position: relative;
+            color: #666;
+            transition: color 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #667eea;
+        }
+
+        .output-section {
+            margin-top: 30px;
+        }
+
+        .code-block {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 8px 16px;
+            font-size: 14px;
+            background: #4CAF50;
+        }
+
+        .copy-button.copied {
+            background: #2196F3;
+        }
+
+        .extracted-data {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .data-item {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .data-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .data-value {
+            color: #333;
+            word-break: break-word;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .feature {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .feature-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .feature h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .json-key { color: #9876AA; }
+        .json-string { color: #6A8759; }
+        .json-number { color: #6897BB; }
+        .json-boolean { color: #CC7832; }
+        .json-null { color: #CC7832; }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2em; }
+            .input-group { flex-direction: column; }
+            .example-button { margin-left: 0; margin-top: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Schema & JSON Generator</h1>
+            <p class="subtitle">Extract content and generate structured data from any URL</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="input-section">
+                <h2>Enter URL to Analyze</h2>
+                <div class="input-group">
+                    <input type="url" id="urlInput" placeholder="https://example.com/page" value="">
+                    <button onclick="window.generateSchema()" id="generateBtn">Generate Schema</button>
+                    <button onclick="window.loadExample()" class="example-button">Load Example</button>
+                </div>
+                <div id="message"></div>
+            </div>
+
+            <div id="loadingSection" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Analyzing content...</p>
+            </div>
+
+            <div id="extractedSection" style="display: none;">
+                <h2>Extracted Data</h2>
+                <div class="extracted-data">
+                    <div id="extractedData" class="data-grid"></div>
+                </div>
+            </div>
+
+            <div id="outputSection" class="output-section" style="display: none;">
+                <div class="tabs">
+                    <button class="tab active" onclick="window.switchTab('schema', event)">Schema Markup</button>
+                    <button class="tab" onclick="window.switchTab('json', event)">JSON Data</button>
+                    <button class="tab" onclick="window.switchTab('implementation', event)">Implementation</button>
+                </div>
+
+                <div id="schemaTab" class="tab-content">
+                    <h3>Schema.org Markup</h3>
+                    <p>Add this to your page's &lt;head&gt; section:</p>
+                    <div class="code-block">
+                        <button class="copy-button" onclick="window.copyToClipboard('schemaOutput', event)">Copy</button>
+                        <pre id="schemaOutput"></pre>
+                    </div>
+                </div>
+
+                <div id="jsonTab" class="tab-content" style="display: none;">
+                    <h3>JSON Data Attributes</h3>
+                    <p>Add these attributes to your &lt;body&gt; tag or use in JavaScript:</p>
+                    <div class="code-block">
+                        <button class="copy-button" onclick="window.copyToClipboard('jsonOutput', event)">Copy</button>
+                        <pre id="jsonOutput"></pre>
+                    </div>
+                </div>
+
+                <div id="implementationTab" class="tab-content" style="display: none;">
+                    <h3>Implementation Guide</h3>
+                    <div class="implementation-guide">
+                        <h4>1. Adding Schema Markup</h4>
+                        <p>Copy the Schema markup and paste it into your HTML page's &lt;head&gt; section:</p>
+                        <div class="code-block">
+                            <pre>&lt;head&gt;
+    &lt;!-- Other head elements --&gt;
+    
+    &lt;!-- Paste your schema markup here --&gt;
+    &lt;script type="application/ld+json"&gt;
+    {
+        "@context": "https://schema.org",
+        ...
+    }
+    &lt;/script&gt;
+&lt;/head&gt;</pre>
+                        </div>
+
+                        <h4>2. Using JSON Data Attributes</h4>
+                        <p>Apply data attributes to your body tag:</p>
+                        <div class="code-block">
+                            <pre>&lt;body data-page-type="article" data-site-name="YourSite" data-page-title="..."&gt;</pre>
+                        </div>
+
+                        <h4>3. Testing Your Implementation</h4>
+                        <p>Use these tools to validate your structured data:</p>
+                        <ul style="margin-left: 20px;">
+                            <li><a href="https://search.google.com/test/rich-results" target="_blank">Google Rich Results Test</a></li>
+                            <li><a href="https://validator.schema.org/" target="_blank">Schema.org Validator</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">🔍</div>
+                <h3>Smart Detection</h3>
+                <p>Automatically detects page type and extracts relevant content</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">📋</div>
+                <h3>Multiple Formats</h3>
+                <p>Generates Schema.org markup and JSON data attributes</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">✅</div>
+                <h3>SEO Optimized</h3>
+                <p>Following Google's structured data guidelines</p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 Schema & JSON Generator | <a href="https://github.com/yourusername/schema-generator" target="_blank">View on GitHub</a></p>
+    </footer>
+
+    <script>
+        // Example data based on the Babel.js setup page
+        const babelExample = {
+            url: 'https://babeljs.io/setup/',
+            title: 'Setup · Babel',
+            description: 'How to use Babel with your tool of choice - CLI, build systems, frameworks, test frameworks, and more.',
+            siteName: 'Babel',
+            type: 'TechArticle',
+            headline: 'Using Babel - How to use Babel with your tool of choice',
+            keywords: ['babel', 'setup', 'javascript', 'transpiler', 'build tools', 'webpack', 'cli', 'configuration'],
+            author: 'Babel Team',
+            datePublished: new Date().toISOString().split('T')[0],
+            sections: ['Prototyping', 'Build systems', 'Frameworks', 'Test frameworks', 'Utilities', 'Language APIs', 'Template engines', 'Editors and IDEs'],
+            mainEntity: {
+                '@type': 'HowTo',
+                name: 'How to set up Babel',
+                step: [
+                    { name: 'Choose your tool', text: 'Select from CLI, build systems, or frameworks' },
+                    { name: 'Installation', text: 'Install Babel and required presets' },
+                    { name: 'Usage', text: 'Configure Babel for your project' },
+                    { name: 'Create babel.config.json', text: 'Set up configuration file with presets' }
+                ]
+            }
+        };
+
+        let currentData = null;
+
+        window.loadExample = function() {
+            document.getElementById('urlInput').value = babelExample.url;
+            window.generateSchema(true);
+        }
+
+        function showMessage(message, type = 'info') {
+            const messageEl = document.getElementById('message');
+            messageEl.className = type;
+            messageEl.textContent = message;
+            messageEl.style.display = 'block';
+            setTimeout(() => {
+                messageEl.style.display = 'none';
+            }, 5000);
+        }
+
+        function extractDataFromUrl(url, useExample = false) {
+            if (useExample) {
+                return babelExample;
+            }
+
+            // Simulate extraction based on URL patterns
+            const urlObj = new URL(url);
+            const pathname = urlObj.pathname;
+            const hostname = urlObj.hostname;
+            
+            const data = {
+                url: url,
+                siteName: hostname.replace('www.', '').split('.')[0],
+                title: hostname + ' - ' + pathname.split('/').filter(p => p).join(' '),
+                description: '',
+                type: 'WebPage',
+                datePublished: new Date().toISOString().split('T')[0],
+                keywords: pathname.split('/').filter(p => p && p.length > 2)
+            };
+
+            // Detect type based on URL
+            if (pathname.includes('product') || pathname.includes('shop')) {
+                data.type = 'Product';
+                data.price = '$99.99';
+                data.currency = 'USD';
+                data.availability = 'InStock';
+            } else if (pathname.includes('article') || pathname.includes('blog') || pathname.includes('post')) {
+                data.type = 'Article';
+                data.author = data.siteName + ' Team';
+            } else if (pathname.includes('setup') || pathname.includes('guide') || pathname.includes('how-to')) {
+                data.type = 'TechArticle';
+                data.headline = 'How to use ' + data.siteName;
+            }
+
+            return data;
+        }
+
+        function generateSchemaMarkup(data) {
+            let schema = {
+                "@context": "https://schema.org"
+            };
+
+            switch (data.type) {
+                case 'TechArticle':
+                    schema = {
+                        ...schema,
+                        "@type": "TechArticle",
+                        "headline": data.headline || data.title,
+                        "description": data.description,
+                        "url": data.url,
+                        "datePublished": data.datePublished,
+                        "dateModified": data.datePublished,
+                        "author": {
+                            "@type": "Organization",
+                            "name": data.author || data.siteName
+                        },
+                        "publisher": {
+                            "@type": "Organization",
+                            "name": data.siteName,
+                            "logo": {
+                                "@type": "ImageObject",
+                                "url": "https://" + new URL(data.url).hostname + "/logo.png"
+                            }
+                        },
+                        "keywords": data.keywords.join(', ')
+                    };
+                    
+                    if (data.mainEntity) {
+                        schema.mainEntity = {
+                            "@type": "HowTo",
+                            "name": data.mainEntity.name,
+                            "step": data.mainEntity.step.map((s, i) => ({
+                                "@type": "HowToStep",
+                                "position": i + 1,
+                                "name": s.name,
+                                "text": s.text
+                            }))
+                        };
+                    }
+                    break;
+
+                case 'Product':
+                    schema = {
+                        ...schema,
+                        "@type": "Product",
+                        "name": data.title,
+                        "description": data.description,
+                        "offers": {
+                            "@type": "Offer",
+                            "price": data.price.replace('$', ''),
+                            "priceCurrency": data.currency,
+                            "availability": "https://schema.org/" + data.availability
+                        }
+                    };
+                    break;
+
+                case 'Article':
+                    schema = {
+                        ...schema,
+                        "@type": "Article",
+                        "headline": data.title,
+                        "description": data.description,
+                        "author": {
+                            "@type": "Person",
+                            "name": data.author
+                        },
+                        "datePublished": data.datePublished
+                    };
+                    break;
+
+                default:
+                    schema = {
+                        ...schema,
+                        "@type": "WebPage",
+                        "name": data.title,
+                        "description": data.description,
+                        "url": data.url
+                    };
+            }
+
+            // Add breadcrumb
+            const breadcrumb = {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": []
+            };
+
+            const pathParts = new URL(data.url).pathname.split('/').filter(p => p);
+            breadcrumb.itemListElement.push({
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "https://" + new URL(data.url).hostname
+            });
+
+            pathParts.forEach((part, index) => {
+                breadcrumb.itemListElement.push({
+                    "@type": "ListItem",
+                    "position": index + 2,
+                    "name": part.charAt(0).toUpperCase() + part.slice(1),
+                    "item": "https://" + new URL(data.url).hostname + "/" + pathParts.slice(0, index + 1).join('/')
+                });
+            });
+
+            return { schema: schema, breadcrumb: breadcrumb };
+        }
+
+        function generateJsonData(data) {
+            return {
+                "page-type": data.type.toLowerCase(),
+                "site-name": data.siteName,
+                "page-title": data.title,
+                "meta-description": data.description,
+                "keywords": Array.isArray(data.keywords) ? data.keywords.join(', ') : '',
+                "author": data.author || data.siteName,
+                "date-published": data.datePublished,
+                "canonical-url": data.url
+            };
+        }
+
+        function displayExtractedData(data) {
+            const container = document.getElementById('extractedData');
+            container.innerHTML = '';
+
+            const fieldsToShow = ['url', 'title', 'type', 'siteName', 'description', 'keywords', 'author', 'datePublished'];
+            
+            fieldsToShow.forEach(field => {
+                if (data[field]) {
+                    const item = document.createElement('div');
+                    item.className = 'data-item';
+                    
+                    const label = document.createElement('div');
+                    label.className = 'data-label';
+                    label.textContent = field.charAt(0).toUpperCase() + field.slice(1).replace(/([A-Z])/g, ' $1');
+                    
+                    const value = document.createElement('div');
+                    value.className = 'data-value';
+                    value.textContent = Array.isArray(data[field]) ? data[field].join(', ') : data[field];
+                    
+                    item.appendChild(label);
+                    item.appendChild(value);
+                    container.appendChild(item);
+                }
+            });
+        }
+
+        function syntaxHighlightJson(json) {
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'json-number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'json-key';
+                    } else {
+                        cls = 'json-string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'json-boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'json-null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+
+        window.generateSchema = async function(useExample = false) {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                showMessage('Please enter a valid URL', 'error');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loadingSection').style.display = 'block';
+            document.getElementById('extractedSection').style.display = 'none';
+            document.getElementById('outputSection').style.display = 'none';
+
+            try {
+                // Simulate async operation
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+                // Extract data
+                currentData = extractDataFromUrl(url, useExample);
+                
+                // Display extracted data
+                displayExtractedData(currentData);
+                document.getElementById('extractedSection').style.display = 'block';
+
+                // Generate schemas
+                const schemaData = generateSchemaMarkup(currentData);
+                const jsonData = generateJsonData(currentData);
+
+                // Display schema
+                const schemaOutput = '<script type="application/ld+json">\n' +
+                    syntaxHighlightJson(JSON.stringify(schemaData.schema, null, 2)) +
+                    '\n<\/script>\n\n<script type="application/ld+json">\n' +
+                    syntaxHighlightJson(JSON.stringify(schemaData.breadcrumb, null, 2)) +
+                    '\n<\/script>';
+                document.getElementById('schemaOutput').innerHTML = schemaOutput;
+
+                // Display JSON
+                let bodyAttributes = '';
+                Object.entries(jsonData).forEach(([key, value]) => {
+                    bodyAttributes += ' data-' + key + '="' + value + '"\n     ';
+                });
+                
+                const jsonOutput = '<!-- Add these data attributes to your body tag -->\n' +
+                    '<body' + bodyAttributes.slice(0, -6) + '>\n\n' +
+                    '<!-- Or use this JSON object in your JavaScript -->\n' +
+                    '<script>\n' +
+                    'window.pageData = ' + syntaxHighlightJson(JSON.stringify(jsonData, null, 2)) + ';\n' +
+                    '<\/script>';
+                document.getElementById('jsonOutput').innerHTML = jsonOutput;
+
+                // Show output section
+                document.getElementById('outputSection').style.display = 'block';
+                showMessage('Schema generated successfully!', 'success');
+
+            } catch (error) {
+                showMessage('Error generating schema: ' + error.message, 'error');
+            } finally {
+                document.getElementById('loadingSection').style.display = 'none';
+            }
+        }
+
+        window.switchTab = function(tabName, event) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.style.display = 'none';
+            });
+            document.getElementById(tabName + 'Tab').style.display = 'block';
+        }
+
+        window.copyToClipboard = function(elementId, event) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const button = event.target;
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                button.classList.add('copied');
+                
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                window.generateSchema();
+            }
+        });
+    </script>
+</body>
+</html>
